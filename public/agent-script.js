@@ -331,6 +331,42 @@
             // Select by selector
             const el = document.querySelector(payload.selector);
             if (el) selectElement(el);
+        } else if (type === 'GET_HTML') {
+            // 1. Clone the entire document
+            const clone = document.documentElement.cloneNode(true);
+
+            // 2. Clean up Agent artifacts from the clone
+            const overlays = clone.querySelectorAll('.pe-overlay-container, .pe-highlight-box, .pe-toolbar');
+            overlays.forEach(el => el.remove());
+
+            const agentStyles = clone.querySelectorAll('style');
+            agentStyles.forEach(style => {
+                if (style.textContent.includes('pe-overlay-container')) style.remove();
+            });
+
+            // Remove the agent script itself checking strict src match or partial
+            const scripts = clone.querySelectorAll('script');
+            scripts.forEach(script => {
+                if (script.src.includes('agent-script.js') || (script.textContent && script.textContent.includes('__pe_agent_loaded'))) {
+                    script.remove();
+                }
+            });
+
+            // Remove editable attributes and internal classes
+            const editables = clone.querySelectorAll('[contenteditable]');
+            editables.forEach(el => el.removeAttribute('contenteditable'));
+
+            const draggables = clone.querySelectorAll('.pe-draggable, .pe-dragging, .pe-drop-target-before, .pe-drop-target-after');
+            draggables.forEach(el => {
+                el.classList.remove('pe-draggable', 'pe-dragging', 'pe-drop-target-before', 'pe-drop-target-after');
+                el.removeAttribute('draggable');
+            });
+
+            // 3. Send back the clean HTML
+            const doctype = document.doctype ? new XMLSerializer().serializeToString(document.doctype) : '<!DOCTYPE html>';
+            const fullHtml = doctype + "\n" + clone.outerHTML;
+
+            notifyParent('HTML_EXPORTED', { html: fullHtml });
         }
     });
 

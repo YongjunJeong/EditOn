@@ -35,9 +35,11 @@ import {
     IconArrowBackUp,
     IconAlignLeft,
     IconAlignCenter,
-    IconAlignRight
+    IconAlignRight,
+    IconDeviceFloppy
 } from '@tabler/icons-react';
 import { useState, useRef, useEffect } from 'react';
+import axios from 'axios';
 
 // Type definition for selected element data
 interface SelectedElement {
@@ -53,6 +55,7 @@ export default function VisualEditor() {
     const [url, setUrl] = useState('http://localhost:3000/target.html');
     const [iframeUrl, setIframeUrl] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
     const iframeRef = useRef<HTMLIFrameElement>(null);
 
     // Editor State
@@ -99,6 +102,55 @@ export default function VisualEditor() {
 
     const triggerUndo = () => {
         iframeRef.current?.contentWindow?.postMessage({ type: 'UNDO' }, '*');
+    };
+
+    const handleSave = () => {
+        setIsSaving(true);
+        // Request HTML from agent
+        iframeRef.current?.contentWindow?.postMessage({ type: 'GET_HTML' }, '*');
+    };
+
+    const saveToBackend = async (htmlContent: string) => {
+        try {
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+            const res = await axios.post('/api/save', {
+                html: htmlContent,
+                filename: `variant-${timestamp}.html`
+            });
+
+            if (res.data.success) {
+                notifications.show({
+                    title: 'Version Published!',
+                    message: (
+                        <Group mt="xs">
+                            <Text size="xs">Saved as {res.data.filename}</Text>
+                            <Button
+                                size="xs"
+                                variant="light"
+                                color="teal"
+                                component="a"
+                                href={res.data.url}
+                                target="_blank"
+                            >
+                                Open Page
+                            </Button>
+                        </Group>
+                    ),
+                    icon: <IconCheck size={16} />,
+                    color: 'teal',
+                    autoClose: 8000
+                });
+            }
+        } catch (error) {
+            console.error(error);
+            notifications.show({
+                title: 'Save Failed',
+                message: 'Could not save the version.',
+                color: 'red'
+            });
+        } finally {
+            setIsSaving(false);
+        }
     };
 
     // Modal Handlers
@@ -172,6 +224,9 @@ export default function VisualEditor() {
                         setIframeUrl(`/api/proxy?url=${encodeURIComponent(newUrl)}&t=${ts}`);
                     }, 50);
                 }
+                else if (subType === 'HTML_EXPORTED') {
+                    saveToBackend(payload.html);
+                }
             }
         };
         window.addEventListener('message', handler);
@@ -222,10 +277,21 @@ export default function VisualEditor() {
                                     <IconArrowBackUp size={18} />
                                 </ActionIcon>
                             </Tooltip>
+
+                            <Button
+                                leftSection={<IconDeviceFloppy size={16} />}
+                                size="xs"
+                                variant="filled"
+                                color="indigo"
+                                loading={isSaving}
+                                onClick={handleSave}
+                            >
+                                Publish
+                            </Button>
                         </Group>
 
                         {/* URL Input */}
-                        <form onSubmit={loadUrl} style={{ flex: 1, maxWidth: 600, margin: '0 20px' }}>
+                        <form onSubmit={loadUrl} style={{ flex: 1, maxWidth: 500, margin: '0 20px' }}>
                             <Group gap={6}>
                                 <TextInput
                                     flex={1}
