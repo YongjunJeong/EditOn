@@ -4,8 +4,6 @@
 
 강력한 **Agent Script**가 대상 웹사이트(Iframe)에 주입되어 DOM을 직접 제어하며, React 기반의 세련된 대시보드를 통해 변경 사항을 실시간으로 관리합니다.
 
-![EditOn Preview](https://via.placeholder.com/800x400?text=EditOn+Interface+Preview)
-
 ## ✨ 주요 기능 (Key Features)
 
 ### 1. 직관적인 시각적 편집 (Visual Editing)
