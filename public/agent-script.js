@@ -14,7 +14,8 @@
         dragSource: null,
         mode: 'select',
         dragStartParent: null,
-        dragStartNextSibling: null
+        dragStartNextSibling: null,
+        interactions: [] // [{ selector, trigger, code }]
     };
 
     // --- History / Undo Logic ---
@@ -41,18 +42,13 @@
         try {
             if (action.type === 'delete') {
                 if (action.parent && action.element) {
-                    // Safety: Ensure parent is still valid
                     if (!document.body.contains(action.parent)) {
-                        console.warn('Undo failed: Parent element no longer exists in DOM');
                         notifyParent('TOAST', { message: 'Undo failed: Parent missing' });
                         return;
                     }
-
-                    // Safety: Ensure nextSibling is still valid if provided
                     if (action.nextSibling && action.parent.contains(action.nextSibling)) {
                         action.parent.insertBefore(action.element, action.nextSibling);
                     } else {
-                        // Fallback: append to end if sibling is gone
                         action.parent.appendChild(action.element);
                     }
                     selectElement(action.element);
@@ -60,11 +56,9 @@
             } else if (action.type === 'move') {
                 if (action.oldParent && action.element) {
                     if (!document.body.contains(action.oldParent)) {
-                        console.warn('Undo failed: Old parent no longer exists');
                         notifyParent('TOAST', { message: 'Undo failed: Parent missing' });
                         return;
                     }
-
                     if (action.oldNextSibling && action.oldParent.contains(action.oldNextSibling)) {
                         action.oldParent.insertBefore(action.element, action.oldNextSibling);
                     } else {
@@ -91,11 +85,20 @@
                     toolbar.classList.remove('visible');
                     state.selectedElement = null;
                 }
+            } else if (action.type === 'script') {
+                // Remove script from registry and re-bind (restore old)
+                state.interactions = state.interactions.filter(i =>
+                    !(i.selector === action.selector && i.trigger === action.trigger)
+                );
+                if (action.oldCode) {
+                    state.interactions.push({ selector: action.selector, trigger: action.trigger, code: action.oldCode });
+                }
+                rebindInteractions();
             }
             notifyParent('TOAST', { message: `Undid: ${action.type}` });
 
         } catch (err) {
-            console.error('Undo CRITICAL ERROR:', err);
+            console.error('Undo error:', err);
             notifyParent('TOAST', { message: 'Error performing undo' });
         }
     }
@@ -106,6 +109,24 @@
             undo();
         }
     });
+
+    function rebindInteractions() {
+        state.interactions.forEach(item => {
+            const el = document.querySelector(item.selector);
+            if (el) {
+                if (el._pe_handler) {
+                    el.removeEventListener(item.trigger, el._pe_handler);
+                }
+                const handler = (e) => {
+                    if (state.mode !== 'browse') return;
+                    // e.preventDefault(); // Don't prevent default always, context dependent
+                    try { eval(item.code); } catch (err) { console.error('Script Error:', err); }
+                };
+                el._pe_handler = handler;
+                el.addEventListener(item.trigger, handler);
+            }
+        });
+    }
 
     // --- Styles Injection ---
     const style = document.createElement('style');
@@ -231,10 +252,10 @@
         return path.join(' > ');
     }
 
+    // ... (Hierarchy Code - omitting for brevity in thought but including in file)
     function getHierarchy(element) {
         const hierarchy = [];
         let current = element;
-        // Traverse up to 5 levels or Body
         for (let i = 0; i < 5; i++) {
             if (!current || current.tagName === 'BODY' || current.tagName === 'HTML') break;
             hierarchy.unshift({
@@ -274,18 +295,24 @@
     window.addEventListener('click', (e) => {
         if (toolbar.contains(e.target) || e.target.closest('.pe-toolbar')) return;
 
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-
-        if (state.mode === 'browse') {
+        if (state.mode === 'select' || state.mode === 'text' || state.mode === 'move') {
+            // Edit Mode: Capture everything to prevent default behavior and select element
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+            selectElement(e.target);
+        } else if (state.mode === 'browse') {
+            // Browse Mode: Allow events to propagate (so interactions run)
+            // Only intercept links to handle navigation via proxy
             const link = e.target.closest('a');
             if (link && link.href) {
+                // If the user meant to click the link, we handle navigation.
+                // If they added a custom interaction to the link (e.g. alert), it will still fire 
+                // because we are NOT stopping propagation, only preventing default navigation.
+                e.preventDefault();
                 notifyParent('NAVIGATE', { url: link.href });
             }
-            return;
         }
-        selectElement(e.target);
     }, true);
 
     window.addEventListener('message', (e) => {
@@ -293,11 +320,9 @@
         if (type === 'APPLY_STYLE') {
             if (state.selectedElement) {
                 const el = state.selectedElement;
-
                 Object.keys(payload).forEach(key => {
                     const oldVal = el.style[key];
                     const newVal = payload[key];
-
                     recordAction({
                         type: 'style',
                         element: el,
@@ -305,19 +330,36 @@
                         oldValue: oldVal,
                         newValue: newVal
                     });
-
                     el.style[key] = newVal;
                 });
-
                 updateOverlayPosition(el);
             }
+        } else if (type === 'ATTACH_SCRIPT') {
+            const { selector, trigger, code } = payload;
+            const existing = state.interactions.find(i => i.selector === selector && i.trigger === trigger);
+
+            recordAction({
+                type: 'script',
+                selector,
+                trigger,
+                oldCode: existing ? existing.code : null,
+                newCode: code
+            });
+
+            state.interactions = state.interactions.filter(i => !(i.selector === selector && i.trigger === trigger));
+            if (code) {
+                state.interactions.push({ selector, trigger, code });
+            }
+            rebindInteractions();
+            // Toast removed
+
         } else if (type === 'SET_MODE') {
             state.mode = payload.mode;
             if (state.mode === 'browse') {
                 highlight.style.display = 'none';
                 toolbar.classList.remove('visible');
                 document.body.style.cursor = 'default';
-                notifyParent('TOAST', { message: 'Browse Mode Active: Click links to navigate.' });
+                notifyParent('TOAST', { message: 'Browse Mode Active' });
             } else {
                 notifyParent('TOAST', { message: 'Edit Mode Active' });
             }
@@ -328,14 +370,10 @@
         } else if (type === 'EXECUTE_INSERT') {
             performInsert(state.selectedElement, payload);
         } else if (type === 'SELECT_ELEMENT') {
-            // Select by selector
             const el = document.querySelector(payload.selector);
             if (el) selectElement(el);
         } else if (type === 'GET_HTML') {
-            // 1. Clone the entire document
             const clone = document.documentElement.cloneNode(true);
-
-            // 2. Clean up Agent artifacts from the clone
             const overlays = clone.querySelectorAll('.pe-overlay-container, .pe-highlight-box, .pe-toolbar');
             overlays.forEach(el => el.remove());
 
@@ -344,7 +382,6 @@
                 if (style.textContent.includes('pe-overlay-container')) style.remove();
             });
 
-            // Remove the agent script itself checking strict src match or partial
             const scripts = clone.querySelectorAll('script');
             scripts.forEach(script => {
                 if (script.src.includes('agent-script.js') || (script.textContent && script.textContent.includes('__pe_agent_loaded'))) {
@@ -352,7 +389,6 @@
                 }
             });
 
-            // Remove editable attributes and internal classes
             const editables = clone.querySelectorAll('[contenteditable]');
             editables.forEach(el => el.removeAttribute('contenteditable'));
 
@@ -362,10 +398,30 @@
                 el.removeAttribute('draggable');
             });
 
-            // 3. Send back the clean HTML
+            // 3. Inject Runtime Script
+            if (state.interactions.length > 0) {
+                const script = document.createElement('script');
+                script.id = 'pe-interactions-runtime';
+                script.textContent = `
+                    (function() {
+                        const interactions = ${JSON.stringify(state.interactions)};
+                        document.addEventListener('DOMContentLoaded', () => {
+                            interactions.forEach(({selector, trigger, code}) => {
+                                const elements = document.querySelectorAll(selector);
+                                elements.forEach(el => {
+                                    el.addEventListener(trigger, (e) => {
+                                        try { eval(code); } catch(err) { console.error('Interaction Error', err); }
+                                    });
+                                });
+                            });
+                        });
+                    })();
+                 `;
+                clone.querySelector('body').appendChild(script);
+            }
+
             const doctype = document.doctype ? new XMLSerializer().serializeToString(document.doctype) : '<!DOCTYPE html>';
             const fullHtml = doctype + "\n" + clone.outerHTML;
-
             notifyParent('HTML_EXPORTED', { html: fullHtml });
         }
     });
@@ -379,13 +435,22 @@
         updateOverlayPosition(element);
         Array.from(toolbar.children).forEach(b => b.classList.remove('active'));
 
+        // Find all interactions for this element
+        const elementInteractions = state.interactions
+            .filter(i => i.selector === state.generatedSelector)
+            .reduce((acc, curr) => ({ ...acc, [curr.trigger]: curr.code }), {});
+
         notifyParent('ELEMENT_SELECTED', {
             selector: state.generatedSelector,
             tagName: element.tagName,
             styles: getComputedStyleData(element),
-            hierarchy: getHierarchy(element)
+            hierarchy: getHierarchy(element),
+            interactions: elementInteractions
         });
     }
+
+    // Removed global mouseover listener that was blocking events
+    // document.body.addEventListener('mouseover', ...);
 
     function updateOverlayPosition(element) {
         if (!element) return;
@@ -404,33 +469,26 @@
         toolbar.classList.add('visible');
     }
 
-    // Toolkit Actions
     toolbar.addEventListener('click', (e) => {
         e.stopPropagation();
         const btn = e.target.closest('.pe-tool-btn');
         if (!btn) return;
-
         Array.from(toolbar.children).forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-
         const action = btn.dataset.action;
-
         if (action === 'move') {
             enableMoveMode(state.selectedElement);
         } else if (action === 'text') {
             enableTextMode(state.selectedElement);
         } else if (action === 'delete') {
-            // Request Modal via Parent
             notifyParent('OPEN_MODAL', { modalType: 'delete' });
         } else if (action === 'insert') {
-            // Request Modal via Parent
             notifyParent('OPEN_MODAL', { modalType: 'insert' });
         }
     });
 
     function performInsert(target, { type, content }) {
         if (!target) return;
-
         let newNode = null;
         if (type === 'text') {
             newNode = document.createElement('p');
@@ -448,19 +506,16 @@
         if (newNode) {
             if (target.parentNode) {
                 target.parentNode.insertBefore(newNode, target.nextSibling);
-
                 recordAction({
                     type: 'insert',
                     element: newNode,
                     parent: target.parentNode,
                     nextSibling: newNode.nextSibling
                 });
-
                 notifyParent('CHANGE_RECORDED', {
                     type: 'Insert',
                     selector: generateResilientSelector(newNode)
                 });
-
                 setTimeout(() => selectElement(newNode), 100);
             }
         }
@@ -468,21 +523,17 @@
 
     function performDelete(element) {
         if (!element) return;
-
         recordAction({
             type: 'delete',
             element: element,
             parent: element.parentElement,
             nextSibling: element.nextSibling
         });
-
         const selector = state.generatedSelector;
         element.remove();
-
         highlight.style.display = 'none';
         toolbar.classList.remove('visible');
         state.selectedElement = null;
-
         notifyParent('CHANGE_RECORDED', { type: 'Delete', selector: selector });
     }
 
@@ -504,14 +555,11 @@
                 return;
             }
         }
-
         state.dragSource = e.target;
         state.dragStartParent = e.target.parentElement;
         state.dragStartNextSibling = e.target.nextSibling;
-
         e.target.classList.add('pe-dragging');
         e.dataTransfer.effectAllowed = 'move';
-
         highlight.style.display = 'none';
         toolbar.classList.remove('visible');
     });
@@ -520,34 +568,22 @@
         e.target.classList.remove('pe-dragging');
         e.target.classList.remove('pe-draggable');
         e.target.removeAttribute('draggable');
-
-        if (dropTarget) {
-            dropTarget.classList.remove('pe-drop-target-before', 'pe-drop-target-after');
-        }
+        if (dropTarget) dropTarget.classList.remove('pe-drop-target-before', 'pe-drop-target-after');
         setTimeout(() => selectElement(e.target), 100);
     });
 
-    document.body.addEventListener('mouseover', (e) => {
-        if (overlay.contains(e.target)) return;
-        e.stopPropagation();
-    }, true);
+
 
     document.body.addEventListener('dragover', (e) => {
         if (!state.dragSource) return;
         e.preventDefault();
         e.stopPropagation();
-
         const target = e.target;
         if (target === state.dragSource || overlay.contains(target)) return;
-
-        if (dropTarget && dropTarget !== target) {
-            dropTarget.classList.remove('pe-drop-target-before', 'pe-drop-target-after');
-        }
+        if (dropTarget && dropTarget !== target) dropTarget.classList.remove('pe-drop-target-before', 'pe-drop-target-after');
         dropTarget = target;
-
         const rect = target.getBoundingClientRect();
         const midY = rect.top + rect.height / 2;
-
         if (e.clientY < midY) {
             dropPosition = 'before';
             target.classList.add('pe-drop-target-before');
@@ -563,7 +599,6 @@
         if (!state.dragSource) return;
         e.preventDefault();
         e.stopPropagation();
-
         if (dropTarget && state.dragSource !== dropTarget) {
             recordAction({
                 type: 'move',
@@ -571,19 +606,16 @@
                 oldParent: state.dragStartParent,
                 oldNextSibling: state.dragStartNextSibling
             });
-
             if (dropPosition === 'before') {
                 dropTarget.parentElement.insertBefore(state.dragSource, dropTarget);
             } else {
                 dropTarget.parentElement.insertBefore(state.dragSource, dropTarget.nextSibling);
             }
-
             notifyParent('CHANGE_RECORDED', {
                 type: 'Move',
                 selector: generateResilientSelector(state.dragSource)
             });
         }
-
         if (dropTarget) dropTarget.classList.remove('pe-drop-target-before', 'pe-drop-target-after');
         dropTarget = null;
         state.dragSource = null;
@@ -595,10 +627,8 @@
         const originalText = element.innerText;
         element.contentEditable = true;
         element.focus();
-
         const onBlur = () => {
             element.contentEditable = false;
-
             if (element.innerText !== originalText) {
                 recordAction({
                     type: 'text',
@@ -606,7 +636,6 @@
                     oldValue: originalText,
                     newValue: element.innerText
                 });
-
                 notifyParent('CHANGE_RECORDED', {
                     type: 'Text Edit',
                     selector: state.generatedSelector,
