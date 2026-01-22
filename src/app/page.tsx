@@ -1,3 +1,4 @@
+'use client';
 import dynamic from 'next/dynamic';
 
 const VisualEditor = dynamic(() => import('@/components/Editor/VisualEditor'), {
