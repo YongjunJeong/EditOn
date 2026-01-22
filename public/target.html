@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo E-Commerce Site</title>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --text: #1f2937;
+            --bg: #f9fafb;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        /* Simulating random dynamic classes often found in modern frameworks */
+        .css-1a2b3c {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .nav_abc123 {
+            background: white;
+            padding: 15px 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo_x9z {
+            font-weight: 800;
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .menu_r4m {
+            display: flex;
+            gap: 20px;
+        }
+
+        .hero_wrapper_7d2 {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 40px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .btn_primary_k92 {
+            background: white;
+            color: var(--primary);
+            padding: 10px 24px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .grid_container_m23 {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 40px;
+        }
+
+        .product_card_p11 {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+        }
+
+        .product_card_p11:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .price_tag_t99 {
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--text);
+        }
+
+        /* Helper for the tool to test against */
+        [data-testid="add-to-cart"] {
+            background: var(--primary);
+            color: white;
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="nav_abc123">
+        <div class="logo_x9z">ShopifyLite</div>
+        <div class="menu_r4m">
+            <span>Home</span>
+            <span>Products</span>
+            <span>About</span>
+        </div>
+    </nav>
+
+    <div class="css-1a2b3c">
+        <header class="hero_wrapper_7d2" id="main-hero">
+            <h1>Summer Collection 2026</h1>
+            <p>Exclusive deals for our premium members.</p>
+            <button class="btn_primary_k92">Shop Now</button>
+        </header>
+
+        <section class="grid_container_m23">
+            <!-- Product 1 -->
+            <article class="product_card_p11" data-product-id="101">
+                <h3>Minimalist Watch</h3>
+                <p class="price_tag_t99">$129.00</p>
+                <button data-testid="add-to-cart">Add to Cart</button>
+            </article>
+
+            <!-- Product 2 -->
+            <article class="product_card_p11" data-product-id="102">
+                <h3>Leather Bag</h3>
+                <p class="price_tag_t99">$249.00</p>
+                <button data-testid="add-to-cart">Add to Cart</button>
+            </article>
+
+            <!-- Product 3 -->
+            <article class="product_card_p11" data-product-id="103">
+                <h3>Sunglasses</h3>
+                <p class="price_tag_t99">$89.00</p>
+                <button data-testid="add-to-cart">Add to Cart</button>
+            </article>
+        </section>
+    </div>
+</body>
+
+</html>

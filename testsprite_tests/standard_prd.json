@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "project": "EditOn Visual Editor",
+    "date": "2026-01-21",
+    "prepared_by": "Software Development Manager"
+  },
+  "product_overview": "EditOn is a web-based visual editor enabling users to select, style, and manipulate elements within an embedded iframe environment. It features real-time DOM interaction via an agent script, a sidebar for styling and navigation, and robust undo/redo history management to support complex editing workflows.",
+  "core_goals": [
+    "Enable precise selection and manipulation of deeply nested DOM elements within an iframe.",
+    "Maintain real-time synchronization between the editor UI and the live DOM structure in the iframe.",
+    "Ensure robust undo and redo operations preserving element integrity, styling, and position.",
+    "Support various styling inputs including unit handling and visual correctness for inline vs block elements.",
+    "Provide responsive layout handling including device view switching and drag and drop reordering.",
+    "Ensure messaging reliability between the editor and agent script under rapid user interactions.",
+    "Gracefully handle malformed or complex HTML inputs to prevent editor crashes."
+  ],
+  "key_features": [
+    "VisualEditor component rendering the iframe and handling sidebar interactions including inspector, styling controls, and element breadcrumbs.",
+    "AgentScript injected into the iframe to manage DOM selection, manipulation, and bidirectional messaging with the parent editor.",
+    "Breadcrumb navigation reflecting element hierarchy allowing parent level style updates through sidebar clicks.",
+    "Undo/Redo history that tracks text insertion, styling changes, movements, and deletions, ensuring element restoration preserving event listeners.",
+    "Styling logic supporting px, rem, and % units with accurate computed style reading and preservation of user intent.",
+    "Drag and drop capability to move elements within the DOM with accurate placement.",
+    "Device view switching with real-time overlay recalculation to reflect responsive element positions.",
+    "Robust messaging system preventing race conditions and data staleness during rapid interactions.",
+    "Graceful handling of malformed or broken HTML input scenarios within the editor."
+  ],
+  "user_flow_summary": [
+    "User loads VisualEditor which renders the target site inside an iframe.",
+    "User selects a DOM element by clicking inside the iframe; the AgentScript sends ELEMENT_SELECTED message to VisualEditor.",
+    "VisualEditor updates sidebar breadcrumbs showing the full element hierarchy for the selected element.",
+    "User clicks parent elements in breadcrumbs to update styles for those elements via the sidebar inspector.",
+    "User applies style changes in the sidebar; APPLY_STYLE messages are sent to the AgentScript to update the iframe DOM.",
+    "User inserts, moves, or deletes elements; actions are tracked in undo/redo history for accurate state restoration.",
+    "User switches device view mode; the overlay highlight box recalculates position and size to match the responsive layout.",
+    "User performs rapid clicks and style updates; messaging system ensures no dropped messages or stale sidebar data.",
+    "User inserts complex or malformed HTML; AgentScript handles it gracefully preventing crashes."
+  ],
+  "validation_criteria": [
+    "Breadcrumbs accurately reflect the true DOM hierarchy and parent clicking updates styles accordingly.",
+    "Undo and redo operations restore elements exactly, including after text insertion, style changes, movements, and deletions.",
+    "Deleted elements with children are fully restored on undo including their subtree.",
+    "Malformed or broken HTML inputs do not cause crashes or unexpected behaviors in the editor or AgentScript.",
+    "Styling unit inputs (px, rem, %) are preserved based on user intent and computed style readings.",
+    "Applying styles that are ineffectual on inline vs block elements do not cause misleading UI states.",
+    "Dragging and dropping elements results in correct DOM placement visually and structurally.",
+    "Device switching triggers overlay recalculations matching new element positions and sizes accurately.",
+    "ELEMENT_SELECTED and APPLY_STYLE messaging between iframe and editor remains reliable under rapid interaction scenarios without message loss or outdated data."
+  ],
+  "code_summary": {
+    "tech_stack": [
+      "TypeScript",
+      "Next.js",
+      "React",
+      "Mantine UI"
+    ],
+    "features": [
+      {
+        "name": "VisualEditor",
+        "description": "Main editor component that renders the iframe and handles sidebar interactions (inspector, styling, messages).",
+        "files": [
+          "src/components/Editor/VisualEditor.tsx"
+        ]
+      },
+      {
+        "name": "AgentScript",
+        "description": "Script injected into the target iframe to handle DOM selection, manipulation, and communication with the parent editor.",
+        "files": [
+          "public/agent-script.js"
+        ]
+      }
+    ]
+  }
+}

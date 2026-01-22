@@ -1,0 +1,310 @@
+[
+  {
+    "id": "TC001",
+    "title": "Element selection updates sidebar breadcrumbs",
+    "description": "Verify that selecting a deeply nested DOM element inside the iframe updates the sidebar breadcrumbs to accurately reflect the element hierarchy.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Load the VisualEditor with sample nested DOM content."
+      },
+      {
+        "type": "action",
+        "description": "Click on a deeply nested element inside the iframe."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify that the sidebar breadcrumbs update to show the exact DOM path from the root to the selected element."
+      },
+      {
+        "type": "assertion",
+        "description": "Check that each breadcrumb entry corresponds to the correct DOM element."
+      }
+    ]
+  },
+  {
+    "id": "TC002",
+    "title": "Breadcrumb parent clicking updates styles",
+    "description": "Ensure clicking on parent elements in breadcrumbs updates the sidebar inspector to allow styling of that parent element and changes apply correctly.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Select a deeply nested element inside the iframe."
+      },
+      {
+        "type": "action",
+        "description": "Click a parent element breadcrumb in the sidebar."
+      },
+      {
+        "type": "assertion",
+        "description": "Sidebar inspector updates to display styles of the selected parent element."
+      },
+      {
+        "type": "action",
+        "description": "Modify a style property in the sidebar inspector."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the style change is applied to the correct ancestor element inside the iframe."
+      }
+    ]
+  },
+  {
+    "id": "TC003",
+    "title": "Apply style changes reflect in iframe DOM",
+    "description": "Confirm that styles applied via the sidebar are sent via APPLY_STYLE messages to the AgentScript and reflect correctly in the DOM elements inside the iframe.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Select an element inside the iframe."
+      },
+      {
+        "type": "action",
+        "description": "Change a style in the sidebar (e.g., font size using 'px' units)."
+      },
+      {
+        "type": "assertion",
+        "description": "VisualEditor sends an APPLY_STYLE message with correct style info to AgentScript."
+      },
+      {
+        "type": "assertion",
+        "description": "The element inside the iframe updates its computed style accordingly."
+      }
+    ]
+  },
+  {
+    "id": "TC004",
+    "title": "Undo restores element including text insertion",
+    "description": "Verify undo operation restores elements exactly after text insertion edits preserving content and event listeners.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Insert text into an editable element inside the iframe."
+      },
+      {
+        "type": "action",
+        "description": "Perform undo operation via the editor."
+      },
+      {
+        "type": "assertion",
+        "description": "Ensure text content reverts to prior state accurately."
+      },
+      {
+        "type": "assertion",
+        "description": "Validate that any event listeners attached to the element remain functional."
+      }
+    ]
+  },
+  {
+    "id": "TC005",
+    "title": "Undo restores deleted elements with children",
+    "description": "Ensure undo correctly restores deleted elements along with their entire child subtree preserving attributes and styles.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Delete a parent element with multiple nested child elements inside the iframe."
+      },
+      {
+        "type": "action",
+        "description": "Perform undo operation."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the entire deleted subtree is restored exactly."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm that styles and attributes are preserved on all restored elements."
+      }
+    ]
+  },
+  {
+    "id": "TC006",
+    "title": "Redo restores changes after undo",
+    "description": "Check that redo operation correctly reapplies undone changes including element movements, styling, and text edits.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Make a style change to an element."
+      },
+      {
+        "type": "action",
+        "description": "Undo the style change."
+      },
+      {
+        "type": "action",
+        "description": "Perform redo operation."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the style change is reapplied to the element accurately."
+      }
+    ]
+  },
+  {
+    "id": "TC007",
+    "title": "Styling inputs preserve unit types and user intent",
+    "description": "Verify that style inputs in px, rem, and % units are preserved and reflected accurately in computed styles without losing user intent.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Set a style property value in px units through the sidebar."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm computed style on the element reflects the correct px value."
+      },
+      {
+        "type": "action",
+        "description": "Change the style property to rem units."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify computed style matches the intended rem value."
+      },
+      {
+        "type": "action",
+        "description": "Change the style property to percentage units."
+      },
+      {
+        "type": "assertion",
+        "description": "Ensure computed style reflects the percentage value correctly."
+      }
+    ]
+  },
+  {
+    "id": "TC008",
+    "title": "Apply styles correctly differentiate inline vs block elements",
+    "description": "Check that applying styles that are ineffectual on inline elements (like width or height) do not cause misleading UI states or errors.",
+    "category": "error handling",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Select an inline element (e.g., <span>) inside the iframe."
+      },
+      {
+        "type": "action",
+        "description": "Attempt to apply a block-only style property such as width or height."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the UI does not show misleading active state for the ineffective style."
+      },
+      {
+        "type": "assertion",
+        "description": "Ensure the style application does not produce errors or unexpected side effects."
+      }
+    ]
+  },
+  {
+    "id": "TC009",
+    "title": "Drag and drop reorders elements correctly in DOM",
+    "description": "Ensure drag and drop operations reorder DOM elements correctly with accurate visual placement and correct DOM structure updates.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Select a draggable element inside the iframe."
+      },
+      {
+        "type": "action",
+        "description": "Drag and drop the element to a new position within the same parent."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the element is visually placed at the new position."
+      },
+      {
+        "type": "assertion",
+        "description": "Check that the iframe DOM structure reflects the new element order."
+      }
+    ]
+  },
+  {
+    "id": "TC010",
+    "title": "Device view switching triggers correct overlay recalculation",
+    "description": "Verify that switching device view modes recalculates overlays and highlight boxes to match new responsive element positions and sizes.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Load VisualEditor in default device view mode."
+      },
+      {
+        "type": "action",
+        "description": "Switch to a different device view (e.g., mobile, tablet)."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify that overlay highlight boxes update position and size accurately according to the responsive layout."
+      },
+      {
+        "type": "assertion",
+        "description": "Check that element selection and styling remain functional after the switch."
+      }
+    ]
+  },
+  {
+    "id": "TC011",
+    "title": "Messaging reliability under rapid user interactions",
+    "description": "Confirm that ELEMENT_SELECTED and APPLY_STYLE messages are reliably sent and processed without loss or stale data during rapid clicking and frequent style updates.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Rapidly select different elements inside the iframe with quick successive clicks."
+      },
+      {
+        "type": "action",
+        "description": "Quickly modify style properties multiple times for the selected elements."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify all ELEMENT_SELECTED messages arrive and sidebar breadcrumbs update correctly for each selection."
+      },
+      {
+        "type": "assertion",
+        "description": "Ensure APPLY_STYLE messages apply all style changes without any loss or outdated style application."
+      }
+    ]
+  },
+  {
+    "id": "TC012",
+    "title": "Graceful handling of malformed or broken HTML input",
+    "description": "Verify that inserting malformed or complex broken HTML into the editor does not cause crashes or unexpected behavior in the editor or AgentScript.",
+    "category": "error handling",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Insert malformed HTML content directly into the iframe DOM or through simulated user input."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the editor remains stable without crashes or freezes."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm that the AgentScript handles the malformed HTML gracefully and the sidebar remains responsive."
+      }
+    ]
+  }
+]
